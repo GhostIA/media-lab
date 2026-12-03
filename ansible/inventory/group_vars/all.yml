@@ -10,6 +10,8 @@ ceph_pool: media-ec
 media_vm: {vmid: 200, name: media-stack, node: intel-a163f8, ip: 192.168.8.200}
 # VM 201: the apps that do not need the local /data disk; mounts /data over NFS from media_vm
 media_apps_vm: {vmid: 201, name: media-apps, node: intel-d1babf, ip: 192.168.8.201}
+# VM 202: monitoring and security services (Prometheus, ClamAV, oauth2-proxy)
+media_sec_vm: {vmid: 202, name: media-sec, node: intel-91c45d, ip: 192.168.8.202}
 media_data_root: /data
 media_config_root: /opt/media-stack/config
 media_stack_root: /opt/media-stack/stack

@@ -22,6 +22,9 @@ media_host_data_source: disk
 # disk hosts: client IPs allowed to mount /data over NFS (empty = no NFS server installed)
 media_host_nfs_clients: []
 media_host_nfs_export_opts: rw,sync,no_subtree_check,root_squash
+# disk hosts: client IPs that may only read /data
+media_host_nfs_ro_clients: []
+media_host_nfs_ro_export_opts: ro,sync,no_subtree_check,root_squash
 # nfsd max payload in bytes, fixed so it no longer follows the VM's RAM (see nfs_server.yml)
 media_host_nfs_max_block_size: 1048576
 # nfs hosts: the VM that has the data disk, and the mount options

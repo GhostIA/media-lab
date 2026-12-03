@@ -1,0 +1,15 @@
+# node-exporter: VM metrics (CPU, RAM, disk, network) for Prometheus. Runs on every VM, port 9100.
+services:
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    container_name: node-exporter
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+      # /data is NFS on VM 201/202: a hung NFS server must not hang the scrape
+      - --collector.filesystem.fs-types-exclude=^(nfs4?|tmpfs|overlay|proc|sysfs|cgroup2?|devtmpfs|devpts|mqueue|nsfs|squashfs|autofs|tracefs|debugfs|securityfs|pstore|bpf|configfs|fusectl|hugetlbfs|binfmt_misc|rpc_pipefs|nfsd|ramfs|efivarfs)$$
+    volumes:
+      - /:/host:ro,rslave
+    mem_limit: 64m

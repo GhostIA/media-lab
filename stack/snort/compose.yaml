@@ -1,0 +1,25 @@
+# Snort 3 IDS, alert only (never blocks). Watches eth0 of the VM it runs on (VM 200 and VM 201),
+# not the whole LAN. Alerts: `docker logs snort` on each VM. See stack/snort/README.md.
+services:
+  snort:
+    # official image, only published as "latest": pinned by digest (Snort 3.10.0.0)
+    image: ciscotalos/snort3@sha256:f15f714fd61ade114b1039687dd43352cae26cd6401b89f2b03404e0d21e322f
+    container_name: snort
+    restart: unless-stopped
+    network_mode: host
+    user: "0:0"            # packet capture
+    cap_add: [NET_ADMIN, NET_RAW]
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        set -e
+        S=/home/snorty/snort3
+        sed "s|^HOME_NET = 'any'|HOME_NET = '192.168.8.0/24'|" $$S/etc/snort/snort.lua > /tmp/snort.lua
+        exec $$S/bin/snort -c /tmp/snort.lua --include-path $$S/etc/snort \
+          -R $$S/etc/rules/snort3-community.rules \
+          --daq-dir /usr/local/lib/daq --daq afpacket -i eth0 -k none -A alert_fast -q
+    mem_limit: 512m
+    cpus: 1
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}

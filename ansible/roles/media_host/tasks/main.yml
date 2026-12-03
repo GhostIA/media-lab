@@ -13,6 +13,10 @@
   failed_when: false
   check_mode: false
 
+- name: Standard kernel (iGPU passthrough)
+  ansible.builtin.import_tasks: full_kernel.yml
+  when: media_host_full_kernel | bool
+
 - name: Check the /data source
   ansible.builtin.assert:
     that: media_host_data_source in ['disk', 'nfs']

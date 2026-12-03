@@ -62,6 +62,15 @@ resource "proxmox_virtual_environment_vm" "media_apps" {
     mac_address = var.apps_mac_address
   }
 
+  # Intel iGPU for Jellyfin Quick Sync, via the cluster PCI mapping "igpu" (only intel-e50e6c is in it).
+  # Pins the VM to that node: no live migration, no HA.
+  hostpci {
+    device  = "hostpci0"
+    mapping = "igpu"
+    pcie    = true
+    rombar  = true
+  }
+
   # OS disk only: app configs live in /opt/media-stack/config here, media comes over NFS
   disk {
     interface    = "scsi0"

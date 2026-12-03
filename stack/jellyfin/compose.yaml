@@ -19,9 +19,11 @@ services:
     volumes:
       - ${CONFIG_ROOT:?CONFIG_ROOT not set}/jellyfin:/config
       - ${DATA_ROOT:?DATA_ROOT not set}:/data
-    # Hardware transcoding is a follow-up (see README), then add:
-    #   devices: ["/dev/dri:/dev/dri"]
-    #   group_add: ["<render gid on the VM>"]
+    # Intel Quick Sync: VM 201 gets the iGPU of intel-e50e6c (see README)
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "991"   # render gid on VM 201
     healthcheck:
       # /health answers 200 with "Degraded" while starting up, so require the body "Healthy"
       test: ["CMD-SHELL", "curl -fsS http://localhost:8096/health | grep -qx Healthy"]

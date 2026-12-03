@@ -1,0 +1,15 @@
+# After a change: deploy, then `docker restart prometheus` on VM 202 (Compose does not see file edits).
+global:
+  scrape_interval: 30s
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]
+  - job_name: node
+    static_configs:
+      - targets: [192.168.8.200:9100]
+        labels: {vm: media-stack}
+      - targets: [192.168.8.201:9100]
+        labels: {vm: media-apps}
+      - targets: [192.168.8.202:9100]
+        labels: {vm: media-sec}

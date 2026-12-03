@@ -23,7 +23,7 @@
     dest: /etc/exports.d/media-data.exports
     content: |
       # managed by ansible (media_host role, nfs_server.yml)
-      {{ media_host_data_root }} {% for c in media_host_nfs_clients %}{{ c }}({{ media_host_nfs_export_opts }}){{ ' ' if not loop.last else '' }}{% endfor %}
+      {{ media_host_data_root }} {% for c in media_host_nfs_clients %}{{ c }}({{ media_host_nfs_export_opts }}){{ ' ' if not loop.last else '' }}{% endfor %}{% for c in media_host_nfs_ro_clients %} {{ c }}({{ media_host_nfs_ro_export_opts }}){% endfor %}
 
     owner: root
     group: root

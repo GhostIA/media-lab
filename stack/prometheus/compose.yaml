@@ -1,0 +1,25 @@
+# Prometheus (metrics): scrapes itself and node-exporter on the three VMs. Runs on VM 202.
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    container_name: prometheus
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=5GB
+    ports:
+      - "9090:9090"
+    volumes:
+      # the directory, not the file: a redeploy replaces the file, which a file bind mount would miss
+      - ./prometheus:/etc/prometheus:ro
+      - ${CONFIG_ROOT:?CONFIG_ROOT not set}/prometheus:/prometheus
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:9090/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s

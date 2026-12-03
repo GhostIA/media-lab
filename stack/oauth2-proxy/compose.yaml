@@ -1,0 +1,29 @@
+# oauth2-proxy: Auth0 login in front of Prometheus (VM 202, http://192.168.8.202:4180).
+# NOT in media_stack_host_services yet: it needs the Auth0 fields in 1Password first, see README.md.
+services:
+  oauth2-proxy:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6-alpine   # alpine: the entrypoint needs a shell
+    container_name: oauth2-proxy
+    restart: unless-stopped
+    # Only the addresses in ALLOWED_EMAILS (comma separated, from 1Password) get in. Kept out of git:
+    # this repo is public. Unset = the container refuses to start (never "any Auth0 user").
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        : "$${ALLOWED_EMAILS:?ALLOWED_EMAILS not set}"
+        echo "$$ALLOWED_EMAILS" | tr ',' '\n' > /tmp/emails
+        exec oauth2-proxy --authenticated-emails-file=/tmp/emails
+    environment:
+      OAUTH2_PROXY_PROVIDER: oidc
+      OAUTH2_PROXY_PROVIDER_DISPLAY_NAME: Auth0
+      OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180
+      OAUTH2_PROXY_REDIRECT_URL: http://192.168.8.202:4180/oauth2/callback
+      OAUTH2_PROXY_UPSTREAMS: http://prometheus:9090
+      OAUTH2_PROXY_SCOPE: openid email profile
+      OAUTH2_PROXY_COOKIE_SECURE: "false"   # plain HTTP on the LAN; set "true" once there is HTTPS
+    env_file:
+      - path: oauth2-proxy/secrets.env
+        required: false
+    ports:
+      - "4180:4180"
+    mem_limit: 64m

@@ -177,3 +177,41 @@ variable "apps_ipv4_cidr" {
   type        = string
   default     = "192.168.8.201/24"
 }
+
+# --- VM 202 "media-sec" (vm202.tf) ---
+
+variable "sec_node_name" {
+  description = "PVE node that creates VM 202 and holds its copy of the cloud image."
+  type        = string
+  default     = "intel-91c45d"
+}
+
+variable "sec_vm_id" {
+  description = "VMID of the monitoring/security VM."
+  type        = number
+  default     = 202
+}
+
+variable "sec_vm_name" {
+  description = "Name (and cloud-init hostname) of VM 202."
+  type        = string
+  default     = "media-sec"
+}
+
+variable "sec_cpu_cores" {
+  description = "vCPUs of VM 202."
+  type        = number
+  default     = 2
+}
+
+variable "sec_memory_mb" {
+  description = "Dedicated memory of VM 202 in MiB (no ballooning)."
+  type        = number
+  default     = 3072
+}
+
+variable "sec_ipv4_cidr" {
+  description = "Static IPv4 address of VM 202 in CIDR notation."
+  type        = string
+  default     = "192.168.8.202/24"
+}

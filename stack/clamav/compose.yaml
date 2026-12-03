@@ -1,0 +1,27 @@
+# ClamAV daemon + signature updates (freshclam). Runs on VM 202; clamav-scan asks it to scan /data,
+# which is mounted read-only (NFS export and mount are both ro). See stack/clamav/README.md.
+services:
+  clamav:
+    image: clamav/clamav:1.5.5-debian13-slim
+    container_name: clamav
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-America/Chicago}
+      # reload signatures in place: scans pause briefly, but RAM use does not double during a reload
+      CLAMD_CONF_ConcurrentDatabaseReload: "no"
+      CLAMD_CONF_MaxThreads: "2"
+      CLAMD_CONF_ExcludePath: ^/data/lost.found/   # root-only ext4 dir, unreadable over NFS (no backslash: the image sed eats it)
+    volumes:
+      - ${CONFIG_ROOT:?CONFIG_ROOT not set}/clamav:/var/lib/clamav
+      - clamav-socket:/tmp
+      - ${DATA_ROOT:?DATA_ROOT not set}:/data:ro
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD", "clamdscan", "--ping", "1"]
+      interval: 60s
+      timeout: 20s
+      retries: 3
+      start_period: 10m   # the first start downloads the signatures
+
+volumes:
+  clamav-socket:

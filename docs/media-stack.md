@@ -34,7 +34,15 @@ VM 201 "media-apps"   (Debian 13, 192.168.8.201, node intel-d1babf / 192.168.8.1
      ├─ aurral       :3001   music discovery/requests  /data  (library /data/media/aurral; Lidarr plugin -> 192.168.8.200:8686)
      ├─ prowlarr     :9696   indexers -> app sync to sonarr/radarr/lidarr at 192.168.8.200
      ├─ flaresolverr (8191, internal only)  Cloudflare solver, Prowlarr indexer proxy (tag flaresolverr)
-     └─ seerr        :5055   requests (Jellyfin login) -> radarr / sonarr at 192.168.8.200
+     ├─ seerr        :5055   requests (Jellyfin login) -> radarr / sonarr at 192.168.8.200
+     └─ snort, node-exporter :9100 (also on VM 200)  IDS alert-only on eth0 / metrics
+
+VM 202 "media-sec"    (Debian 13, 192.168.8.202, node intel-91c45d, 2 vCPU / 3 GiB, terraform/vm202.tf)
+ ├─ /data = read-only NFS mount of 192.168.8.200:/data (export is ro for this VM too)
+ └─ compose project "media-stack", services of this VM only
+     ├─ prometheus   :9090   metrics, scrapes node-exporter :9100 on VM 200/201/202
+     ├─ clamav + clamav-scan  daily scan of /data, report only (stack/clamav/README.md)
+     └─ oauth2-proxy :4180   Auth0 login for Prometheus; prepared, not running yet
 
 Container names resolve only inside one VM (one Docker network per VM): across VMs use IP:port.
 
@@ -90,6 +98,9 @@ LAN only, plain HTTP, one port per app (so an auth proxy can be put in front lat
 | Cleanuparr | http://192.168.8.200:11011 | `curl -fsS -o /dev/null -w '%{http_code}\n' http://192.168.8.200:11011/health` | `200` |
 | qBittorrent | http://192.168.8.200:8080 | `curl -fsS -o /dev/null -w '%{http_code}\n' http://192.168.8.200:8080/` | `200` |
 | qBittorrent (Lidarr) | http://192.168.8.200:8081 | `curl -fsS -o /dev/null -w '%{http_code}\n' http://192.168.8.200:8081/` | `200` |
+| Prometheus | http://192.168.8.202:9090 | `curl -fsS http://192.168.8.202:9090/-/healthy` | `Prometheus Server is Healthy.` |
+| node-exporter | http://192.168.8.20{0,1,2}:9100/metrics | `curl -fsS -o /dev/null -w '%{http_code}\n' http://192.168.8.200:9100/metrics` | `200` |
+| Snort / ClamAV | no UI | `docker logs snort` (VM 200, 201), `docker logs clamav-scan` (VM 202) | see their READMEs |
 
 All at once:
 
@@ -322,7 +333,7 @@ ansible-playbook playbooks/ceph.yml --tags status
 | Item | Notes |
 |---|---|
 | Jellyfin HW transcoding | intel-a163f8 has an Intel UHD 630. IOMMU is already on there (PVE kernel default; `dmesg \| grep -e DMAR -e IOMMU`), so no `intel_iommu=on` is needed. Blockers: GVT-g is not enabled (`i915.enable_gvt=1` on the kernel cmdline + `kvmgt` module, needs a **node reboot**, so migrate or stop VM 200 first) and VM 200 has no `hostpci` device (add the GVT-g mdev or full iGPU passthrough in `terraform/`, not with `qm set`). Inside the VM, pass `/dev/dri` to the Jellyfin container (`devices: [/dev/dri:/dev/dri]`, render group) and enable QSV/VA-API in Dashboard → Playback. Passthrough pins VM 200 to intel-a163f8 (no live migration). Until then: software transcoding |
-| OIDC reverse proxy | oauth2-proxy + Caddy or Traefik with Auth0 in front of each port; then bind the app ports to localhost / the proxy network only and switch the *arrs to `External` auth or keep Forms behind the proxy. Apps need no changes beyond that |
+| OIDC reverse proxy | Started 2026-12-03: oauth2-proxy for Prometheus on VM 202, waiting on the Auth0 app ([stack/oauth2-proxy/README.md](../stack/oauth2-proxy/README.md)). For the media apps: oauth2-proxy + Caddy or Traefik with Auth0 in front of each port; then bind the app ports to localhost / the proxy network only and switch the *arrs to `External` auth or keep Forms behind the proxy. Apps need no changes beyond that |
 | EC `min_size` | Currently 2 on `media-ec-data`: stays writable with one host down but with zero margin. Decide between availability (2) and safety (3 = pause I/O until recovery) |
 | VPN for qBittorrent | If wanted: route only the qBittorrent container through a VPN container (e.g. gluetun, `network_mode: service:gluetun`), move port 8080 to the VPN container, and update the *arr download client host |
 | Off-cluster backup storage | Add a PBS or NFS backup target so section 7 option B can run on a schedule |

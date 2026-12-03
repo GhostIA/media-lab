@@ -27,7 +27,7 @@ VM 200 "media-stack"  (Debian 13, 192.168.8.200, home node intel-a163f8 / 192.16
      ├─ lidarr       :8686   music                    /data
      └─ cleanuparr   :11011  queue cleanup: stalled/failed/malware/orphaned downloads (qbittorrent + *arrs)
 
-VM 201 "media-apps"   (Debian 13, 192.168.8.201, node intel-d1babf / 192.168.8.194)
+VM 201 "media-apps"   (Debian 13, 192.168.8.201, node intel-e50e6c / 192.168.8.218)
  ├─ /data = NFSv4.2 mount of 192.168.8.200:/data (same path everywhere; configs stay local, never NFS)
  └─ compose project "media-stack", services of this VM only
      ├─ jellyfin     :8096   media server            reads  /data/media
@@ -55,7 +55,7 @@ Owner `1000:1000` (`media`), dirs `2775`, containers run with `PUID=1000 PGID=10
 
 ## 2. VM facts
 
-VM 201 `media-apps` (`terraform/vm201.tf`): node intel-d1babf, `192.168.8.201/24`, 4 vCPU / 3 GiB,
+VM 201 `media-apps` (`terraform/vm201.tf`): node intel-e50e6c (iGPU passthrough), `192.168.8.201/24`, 4 vCPU / 3 GiB,
 OS disk 32G only (no data disk), `/data` over NFS from VM 200, login `ssh media@192.168.8.201`; same
 `/opt/media-stack/{stack,config}` layout. Runs Jellyfin, Aurral, Prowlarr, FlareSolverr, Seerr. VM 200:
 
@@ -321,7 +321,7 @@ ansible-playbook playbooks/ceph.yml --tags status
 
 | Item | Notes |
 |---|---|
-| Jellyfin HW transcoding | intel-a163f8 has an Intel UHD 630. IOMMU is already on there (PVE kernel default; `dmesg \| grep -e DMAR -e IOMMU`), so no `intel_iommu=on` is needed. Blockers: GVT-g is not enabled (`i915.enable_gvt=1` on the kernel cmdline + `kvmgt` module, needs a **node reboot**, so migrate or stop VM 200 first) and VM 200 has no `hostpci` device (add the GVT-g mdev or full iGPU passthrough in `terraform/`, not with `qm set`). Inside the VM, pass `/dev/dri` to the Jellyfin container (`devices: [/dev/dri:/dev/dri]`, render group) and enable QSV/VA-API in Dashboard → Playback. Passthrough pins VM 200 to intel-a163f8 (no live migration). Until then: software transcoding |
+| Jellyfin HW transcoding | Done 2026-12-02: VM 201 has the UHD 630 of intel-e50e6c (PCI mapping `igpu`), Jellyfin uses QSV. See [stack/jellyfin/README.md](../stack/jellyfin/README.md) |
 | OIDC reverse proxy | oauth2-proxy + Caddy or Traefik with Auth0 in front of each port; then bind the app ports to localhost / the proxy network only and switch the *arrs to `External` auth or keep Forms behind the proxy. Apps need no changes beyond that |
 | EC `min_size` | Currently 2 on `media-ec-data`: stays writable with one host down but with zero margin. Decide between availability (2) and safety (3 = pause I/O until recovery) |
 | VPN for qBittorrent | If wanted: route only the qBittorrent container through a VPN container (e.g. gluetun, `network_mode: service:gluetun`), move port 8080 to the VPN container, and update the *arr download client host. Preferred now that the lab is on Tailscale: a Tailscale sidecar (`tag:media` key, `mullvad` nodeAttr) with a Mullvad exit node. **Never the Vultr exit node** (DMCA notices get Vultr accounts suspended). See [terraform/tailnet/README.md](../terraform/tailnet/README.md) |

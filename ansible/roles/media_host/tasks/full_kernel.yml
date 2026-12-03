@@ -1,0 +1,61 @@
+---
+# Debian's cloud kernel has no i915 driver, so a passed-through iGPU never shows up as /dev/dri.
+# Swap it for the standard kernel. GRUB sorts the cloud kernel first and dpkg refuses to remove the
+# running kernel (linux-check-removal), so: boot the standard kernel first, then purge the cloud ones.
+# No-op once no cloud kernel is installed.
+- name: Gather installed packages (kernels)
+  ansible.builtin.package_facts:
+    manager: apt
+
+- name: Find installed cloud kernels
+  ansible.builtin.set_fact:
+    media_host_cloud_kernels: >-
+      {{ ansible_facts.packages.keys() | select('match', '^linux-image-.*cloud-amd64$') | list }}
+
+- name: Install the standard kernel
+  ansible.builtin.apt:
+    name: linux-image-amd64
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Boot the standard kernel
+  when: ansible_facts.kernel is search('cloud')
+  block:
+    - name: Let GRUB use a saved default entry (removed again below)
+      ansible.builtin.copy:
+        dest: /etc/default/grub.d/90-full-kernel.cfg
+        content: |
+          GRUB_DEFAULT=saved
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Select the newest standard kernel in GRUB
+      ansible.builtin.shell: |
+        set -euo pipefail
+        update-grub
+        menu=$(grep -oE 'gnulinux-advanced-[0-9a-f-]+' /boot/grub/grub.cfg | sed -n 1p)
+        entry=$(grep -oE 'gnulinux-[0-9][^ ]*-advanced-[0-9a-f-]+' /boot/grub/grub.cfg | grep -v cloud | sed -n 1p)
+        test -n "$menu" && test -n "$entry"
+        grub-set-default "$menu>$entry"
+      args:
+        executable: /bin/bash
+      changed_when: true
+
+    - name: Reboot into the standard kernel
+      ansible.builtin.reboot:
+        reboot_timeout: 300
+
+- name: Remove the cloud kernels
+  ansible.builtin.apt:
+    name: "{{ media_host_cloud_kernels }}"
+    state: absent
+    purge: true
+  when: media_host_cloud_kernels | length > 0
+
+- name: Drop the temporary GRUB default
+  ansible.builtin.file:
+    path: /etc/default/grub.d/90-full-kernel.cfg
+    state: absent
+  notify: Update GRUB

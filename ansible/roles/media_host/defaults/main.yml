@@ -12,6 +12,10 @@ media_host_categories: "{{ media_categories | default(['movies', 'tv', 'anime', 
 # aurral = Aurral's Library folder (LIBRARY_FOLDER in stack/aurral/compose.yaml).
 media_host_media_dirs: [aurral]
 
+# Replace Debian's cloud kernel with linux-image-amd64 (has i915; needed for iGPU passthrough).
+# REBOOTS the VM if a cloud kernel is still installed.
+media_host_full_kernel: false
+
 # Where /data comes from: `disk` = this VM's own data disk (below), `nfs` = mounted from
 # media_host_nfs_server (set per host in the inventory).
 media_host_data_source: disk

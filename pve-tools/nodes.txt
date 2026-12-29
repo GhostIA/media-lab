@@ -4,3 +4,4 @@ intel-a163f8      192.168.8.123   222r6wnw7ulxzulw5frmmn6gky
 intel-177e78      192.168.8.162   qfq6hbnnr4ywjhjh4c3qpete5u
 intel-91c45d      192.168.8.196   asqchyk3yciskkqtn2y557g37u
 intel-d1babf      192.168.8.194   yexxnovydg5lge77s3y4x2ziua
+intel-e50e6c      192.168.8.218   nyql74apgkki45zg532nb265wi

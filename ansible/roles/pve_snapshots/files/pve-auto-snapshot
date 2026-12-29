@@ -1,0 +1,29 @@
+#!/bin/sh
+# Snapshot the given VMs that live on this node and keep the newest <keep> "auto-*" snapshots.
+# Manual snapshots (any other name) are never deleted. Installed by ansible role pve_snapshots.
+# usage: pve-auto-snapshot <keep> <vmid>...
+# Note: snapshots live in the same Ceph pool as the disks. They undo mistakes inside the VM;
+# they are not a backup against losing the pool.
+set -u
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+keep=$1; shift
+node=$(hostname)
+rc=0
+for id in "$@"; do
+  [ -f "/etc/pve/nodes/$node/qemu-server/$id.conf" ] || continue   # VM is on another node
+  name="auto-$(date +%Y%m%d-%H%M)"
+  if qm snapshot "$id" "$name" --description "pve-auto-snapshot"; then
+    echo "VM $id: created $name"
+  else
+    echo "VM $id: snapshot $name FAILED"; rc=1; continue
+  fi
+  old=$(pvesh get "/nodes/$node/qemu/$id/snapshot" --output-format json | python3 -I -c '
+import json, sys
+keep = int(sys.argv[1])
+names = sorted(s["name"] for s in json.load(sys.stdin) if s["name"].startswith("auto-"))
+print("\n".join(names[:-keep] if len(names) > keep else []))' "$keep")
+  for s in $old; do
+    if qm delsnapshot "$id" "$s"; then echo "VM $id: deleted $s"; else echo "VM $id: delete $s FAILED"; rc=1; fi
+  done
+done
+exit $rc

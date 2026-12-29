@@ -1,0 +1,23 @@
+---
+# Daily snapshots of pve_snapshots_vmids, rotated to pve_snapshots_keep. Same cron entry on every node;
+# the script skips VMs that are not on its node, so exactly one node snapshots each VM.
+# Output goes to the journal: journalctl -t pve-auto-snapshot
+
+- name: Install the snapshot script
+  ansible.builtin.copy:
+    src: pve-auto-snapshot
+    dest: /usr/local/sbin/pve-auto-snapshot
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Schedule it in /etc/cron.d/pve-auto-snapshot
+  ansible.builtin.cron:
+    name: pve-auto-snapshot
+    cron_file: pve-auto-snapshot
+    user: root
+    minute: "{{ pve_snapshots_minute }}"
+    hour: "{{ pve_snapshots_hour }}"
+    job: >-
+      /usr/local/sbin/pve-auto-snapshot {{ pve_snapshots_keep }} {{ pve_snapshots_vmids | join(' ') }}
+      2>&1 | logger -t pve-auto-snapshot

@@ -7,3 +7,5 @@
 # Terraform: local state (D4) and provider cache; .terraform.lock.hcl IS committed
 terraform/.terraform/
 terraform/*.tfstate*
+# 1Password Environment mount (Cloudflare credentials); never commit
+/.env

@@ -1,0 +1,13 @@
+---
+# Daily PVE snapshots of the media VMs (default 200 and 201, 03:15, keep 7 "auto-*" per VM).
+# Every node gets /usr/local/sbin/pve-auto-snapshot and /etc/cron.d/pve-auto-snapshot; each run only
+# snapshots the listed VMs on its own node. Logs: journalctl -t pve-auto-snapshot.
+# Snapshots share the Ceph pool with the disks: they are not a backup (see vzdump for that).
+# usage (from ansible/):
+#   ansible-playbook playbooks/pve-snapshots.yml --check --diff
+#   ansible-playbook playbooks/pve-snapshots.yml -e pve_snapshots_keep=14
+- name: Scheduled VM snapshots
+  hosts: pve_nodes
+  gather_facts: false
+  roles:
+    - pve_snapshots

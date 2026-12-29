@@ -10,6 +10,7 @@ pve_cluster_op_items:
   intel-177e78: qfq6hbnnr4ywjhjh4c3qpete5u
   intel-91c45d: asqchyk3yciskkqtn2y557g37u
   intel-d1babf: yexxnovydg5lge77s3y4x2ziua
+  intel-e50e6c: nyql74apgkki45zg532nb265wi
 
 # How long to wait for a joined node to show up in `pvecm nodes` (retries x delay seconds).
 pve_cluster_join_retries: 24

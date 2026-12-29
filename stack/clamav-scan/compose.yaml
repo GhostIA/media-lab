@@ -1,22 +1,20 @@
-# Daily scan of /data by the clamav daemon (same VM, shared socket). Report only: /data is read-only,
-# nothing is deleted or moved. Results: `docker logs clamav-scan` on VM 202.
+# Nightly ClamAV scan of /data on VM 202 (scan.sh: freshclam + standalone clamscan at SCAN_AT).
+# Idle between scans (a sleeping shell); ~1.1 GiB only while scanning. Report only: /data is read-only.
+# Results: `docker logs clamav-scan` on VM 202. See stack/clamav-scan/README.md.
 services:
   clamav-scan:
     image: clamav/clamav:1.5.5-debian13-slim
     container_name: clamav-scan
     restart: unless-stopped
-    depends_on:
-      clamav:
-        condition: service_healthy
     entrypoint: ["sh", "/scan/scan.sh"]
     environment:
       TZ: ${TZ:-America/Chicago}
+      SCAN_AT: "02:30"   # before the 03:15 VM snapshots
     volumes:
       - ./clamav-scan:/scan:ro
-      - clamav-socket:/tmp
-      # clamdscan checks the path locally before handing it to clamd: same path, read-only
+      - ${CONFIG_ROOT:?CONFIG_ROOT not set}/clamav:/var/lib/clamav   # signature database
       - ${DATA_ROOT:?DATA_ROOT not set}:/data:ro
-    mem_limit: 64m
+    mem_limit: 1536m
     healthcheck:
       disable: true
     logging:

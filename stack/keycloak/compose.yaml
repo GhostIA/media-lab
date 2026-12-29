@@ -1,0 +1,52 @@
+# Keycloak: the lab's identity provider (OIDC), on VM 202. See stack/keycloak/README.md.
+# Public URL https://sso.ghostia.dev through the Cloudflare Tunnel (stack/cloudflared); the admin
+# console and the master realm are blocked at Cloudflare's edge and reached only through an SSH
+# tunnel to this VM (port 8080 is bound to the VM's localhost).
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    container_name: keycloak
+    restart: unless-stopped
+    command: ["start"]
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    env_file: keycloak/secrets.env   # KC_DB_PASSWORD, KC_BOOTSTRAP_ADMIN_PASSWORD
+    environment:
+      TZ: ${TZ:-America/Chicago}
+      KC_DB: postgres
+      KC_DB_URL_HOST: keycloak-db
+      KC_DB_URL_DATABASE: keycloak
+      KC_DB_USERNAME: keycloak
+      # temporary admin of the master realm, created on the very first start only; replace it with a
+      # permanent admin user and delete it (README)
+      KC_BOOTSTRAP_ADMIN_USERNAME: bootstrap-admin
+      # URLs Keycloak puts in tokens, redirects and pages
+      KC_HOSTNAME: https://sso.ghostia.dev
+      KC_HOSTNAME_ADMIN: http://localhost:8080
+      # TLS ends at Cloudflare; cloudflared talks plain HTTP to Keycloak on the Compose network and
+      # sends X-Forwarded-*, trusted only from Docker's private ranges
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_PROXY_TRUSTED_ADDRESSES: 172.16.0.0/12
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+      JAVA_OPTS_KC_HEAP: -Xms64m -Xmx512m
+    ports:
+      - 127.0.0.1:8080:8080   # admin console via `ssh -L 8080:localhost:8080 media@192.168.8.202`
+    mem_limit: 900m
+    healthcheck:
+      # no curl in the image: ask the management port's readiness endpoint over bash's /dev/tcp
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 5m   # `start` builds the server on boot (slow on 2 vCPUs)
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}

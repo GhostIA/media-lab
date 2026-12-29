@@ -1,0 +1,25 @@
+# PostgreSQL for Keycloak only, on VM 202. Not published: Keycloak reaches it on the Compose network.
+# Data in ${CONFIG_ROOT}/keycloak-db (VM 202's local disk; the entrypoint chowns it to postgres).
+services:
+  keycloak-db:
+    image: postgres:17.12-alpine
+    container_name: keycloak-db
+    restart: unless-stopped
+    env_file: keycloak-db/secrets.env   # POSTGRES_PASSWORD
+    environment:
+      TZ: ${TZ:-America/Chicago}
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+    volumes:
+      - ${CONFIG_ROOT:?CONFIG_ROOT not set}/keycloak-db:/var/lib/postgresql/data
+    shm_size: 64m
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "keycloak", "-d", "keycloak"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 1m
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}

@@ -1,6 +1,6 @@
 # Prometheus
 
-Metrics on VM 202 `media-sec`: <http://192.168.8.202:9090> (no login; oauth2-proxy on :4180 once it is set up).
+Metrics on VM 202 `media-sec`: <http://192.168.8.202:9090> (no login on the LAN; a Keycloak login for remote access comes with the Tailscale UI change).
 
 | | |
 |---|---|

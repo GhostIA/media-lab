@@ -23,3 +23,8 @@ tailscale_allow_exit_node: false
 
 tailscale_repo_url: https://pkgs.tailscale.com/stable/debian
 tailscale_keyring: /usr/share/keyrings/tailscale-archive-keyring.gpg
+
+# tailscale serve (tasks/serve.yml): HTTPS on the tailnet only, one port per local app, e.g.
+#   [{port: 443, target: "http://127.0.0.1:8096"}]. Allowed HTTPS ports: 443, 8443, 10000.
+# Empty = serve is left alone on this host.
+tailscale_serve_routes: []

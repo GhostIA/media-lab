@@ -127,3 +127,7 @@
     tailscale_prefs: "{{ tailscale_prefs_raw.stdout | from_json }}"
     tailscale_exit_node: "{{ tailscale_prefs.ExitNodeID | default('', true) ~ tailscale_prefs.ExitNodeIP | default('', true) }}"
   when: not tailscale_need_up
+
+- name: Serve local apps over HTTPS on the tailnet
+  ansible.builtin.include_tasks: serve.yml
+  when: tailscale_serve_routes | length > 0

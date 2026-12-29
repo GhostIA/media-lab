@@ -1,0 +1,104 @@
+---
+# Realm "lab" in Keycloak (VM 202): realm settings, groups admins/media-users, the "groups" claim,
+# and one confidential OIDC client per app whose secret comes from 1Password (media-stack item,
+# keycloak_client_secret_<client>, created by secrets-init.yml); the same value is given to the app.
+# Runs stack/keycloak/realm-lab.sh inside the keycloak container with kcadm. Idempotent: objects are
+# created or updated, never deleted. Users are NOT created here: add people in the admin console
+# and put them in a group (README).
+#
+# usage (from ansible/):
+#   ansible-playbook playbooks/keycloak-realm.yml
+#   ansible-playbook playbooks/keycloak-realm.yml -e keycloak_admin_user=<your admin> \
+#     -e keycloak_admin_password_ref=op://...   # once bootstrap-admin is deleted
+- name: Keycloak realm lab
+  hosts: media-sec
+  gather_facts: false
+  vars:
+    keycloak_admin_user: bootstrap-admin
+    keycloak_admin_password_ref: op://{{ op_vault }}/media-stack/keycloak_admin_password
+    keycloak_realm_script: "{{ playbook_dir }}/../../stack/keycloak/realm-lab.sh"
+    keycloak_realm_clients:
+      - client_id: prometheus   # oauth2-proxy in front of Prometheus (stack/oauth2-proxy)
+        redirect_uris: ["https://media-sec.tail9d35ca.ts.net/oauth2/callback"]
+        post_logout_uris: https://media-sec.tail9d35ca.ts.net/*
+      - client_id: jellyfin     # Jellyfin SSO plugin (stack/jellyfin/README.md)
+        redirect_uris: ["https://media-apps.tail9d35ca.ts.net/sso/OID/redirect/keycloak"]
+        post_logout_uris: https://media-apps.tail9d35ca.ts.net/*
+      - client_id: aurral       # Aurral native OIDC (stack/aurral)
+        redirect_uris: ["https://media-apps.tail9d35ca.ts.net:10000/sso/callback"]
+        post_logout_uris: https://media-apps.tail9d35ca.ts.net:10000/*
+  tasks:
+    - name: Resolve the admin password and client secrets with one op inject (controller, in memory)
+      ansible.builtin.command:
+        argv: [op, inject]
+        stdin: |
+          admin={{ '{{' }} {{ keycloak_admin_password_ref }} {{ '}}' }}
+          {% for c in keycloak_realm_clients %}
+          {{ c.client_id }}={{ '{{' }} op://{{ op_vault }}/media-stack/keycloak_client_secret_{{ c.client_id }} {{ '}}' }}
+          {% endfor %}
+      register: keycloak_secrets_raw
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      check_mode: false
+      no_log: true
+
+    - name: Parse them (in memory)
+      ansible.builtin.set_fact:
+        keycloak_secrets: >-
+          {{ dict(keycloak_secrets_raw.stdout_lines | select('search', '=')
+                  | map('regex_search', '^([^=]+)=(.*)$', '\1', '\2')) }}
+      no_log: true
+
+    - name: Realm, groups and the groups claim
+      ansible.builtin.command:
+        argv: [docker, exec, -i, -e, KC_ADMIN_USER, -e, KC_ADMIN_PASSWORD, keycloak, bash, -s]
+        stdin: "{{ lookup('ansible.builtin.file', keycloak_realm_script) }}"
+      environment:
+        KC_ADMIN_USER: "{{ keycloak_admin_user }}"
+        KC_ADMIN_PASSWORD: "{{ keycloak_secrets.admin }}"
+      register: keycloak_realm_out
+      changed_when: "'created' in keycloak_realm_out.stdout"
+      failed_when: false
+      no_log: true
+
+    # The script never prints secrets: its stdout/stderr are safe to show (no_log above only hides
+    # the environment).
+    - name: Show what the realm step did
+      ansible.builtin.debug:
+        msg: "{{ keycloak_realm_out.stdout_lines + keycloak_realm_out.stderr_lines }}"
+
+    - name: Stop if the realm step failed
+      ansible.builtin.fail:
+        msg: "realm-lab.sh exited {{ keycloak_realm_out.rc }} (see the output above)"
+      when: keycloak_realm_out.rc != 0
+
+    - name: One OIDC client per app
+      ansible.builtin.command:
+        argv: [docker, exec, -i, -e, KC_ADMIN_USER, -e, KC_ADMIN_PASSWORD, -e, CLIENT_ID, -e, CLIENT_SECRET,
+               -e, REDIRECT_URIS, -e, POST_LOGOUT_URIS, keycloak, bash, -s]
+        stdin: "{{ lookup('ansible.builtin.file', keycloak_realm_script) }}"
+      environment:
+        KC_ADMIN_USER: "{{ keycloak_admin_user }}"
+        KC_ADMIN_PASSWORD: "{{ keycloak_secrets.admin }}"
+        CLIENT_ID: "{{ item.client_id }}"
+        CLIENT_SECRET: "{{ keycloak_secrets[item.client_id] }}"
+        REDIRECT_URIS: "{{ item.redirect_uris | to_json }}"
+        POST_LOGOUT_URIS: "{{ item.post_logout_uris }}"
+      loop: "{{ keycloak_realm_clients }}"
+      loop_control:
+        label: "{{ item.client_id }}"
+      register: keycloak_client_out
+      changed_when: "'created' in keycloak_client_out.stdout"
+      failed_when: false
+      no_log: true
+
+    - name: Show what the client step did
+      ansible.builtin.debug:
+        msg: "{{ keycloak_client_out.results | map(attribute='stdout_lines') | flatten
+                 + keycloak_client_out.results | map(attribute='stderr_lines') | flatten }}"
+
+    - name: Stop if a client step failed
+      ansible.builtin.fail:
+        msg: "realm-lab.sh failed for {{ keycloak_client_out.results | rejectattr('rc', 'eq', 0) | map(attribute='item.client_id') | list }}"
+      when: keycloak_client_out.results | rejectattr('rc', 'eq', 0) | list | length > 0

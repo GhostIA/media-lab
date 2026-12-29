@@ -56,3 +56,12 @@ built-in yt-dlp), not from Lidarr.
 
 **Spotify:** Aurral can import Spotify playlists (Import playlist). Lidarr's own
 **Settings > Import Lists > Spotify** lists also still work alongside it.
+
+## Tailnet HTTPS and Keycloak login
+
+On the tailnet Aurral is <https://media-apps.tail9d35ca.ts.net:10000> (`tailscale serve` → `127.0.0.1:3001`),
+with a **Sign in with SSO** button (native OIDC, Keycloak realm `lab`, client `aurral`; settings in
+`compose.yaml`, secret `keycloak_client_secret_aurral`). Keycloak group `admins` → Aurral admin. The
+password form stays (Aurral 3.0.1 has no OIDC-only switch), and the LAN URL works as before. SSO users are
+new accounts keyed by Keycloak's user id; link an existing local user while logged in via
+`/api/auth/oidc/link/start`.

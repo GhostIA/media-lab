@@ -106,6 +106,17 @@ LAN only, plain HTTP, one port per app (so an auth proxy can be put in front lat
 | Keycloak | https://sso.ghostia.dev (public; admin console via `ssh -L 8080:localhost:8080 media@192.168.8.202`) | `curl -fsS https://sso.ghostia.dev/realms/lab/.well-known/openid-configuration` | JSON with `"issuer"` |
 | Snort / ClamAV | no UI | `docker logs snort` (VM 200, 201), `docker logs clamav-scan` (VM 202) | see their READMEs |
 
+Tailnet (HTTPS via `tailscale serve`, tailnet only; the LAN URLs above keep working without SSO):
+
+| App | Tailnet URL | Login |
+|---|---|---|
+| Jellyfin | https://media-apps.tail9d35ca.ts.net | Jellyfin login, or Keycloak via the SSO plugin |
+| Seerr | https://media-apps.tail9d35ca.ts.net:8443 | Seerr's own login only (no SSO, by choice) |
+| Aurral | https://media-apps.tail9d35ca.ts.net:10000 | password, or Keycloak (native OIDC) |
+| Prometheus | https://media-sec.tail9d35ca.ts.net | Keycloak group `admins` (oauth2-proxy) |
+
+`group:jellyfin-users` on the tailnet reach only ports 443 and 8443 of the media VMs.
+
 All at once:
 
 ```sh

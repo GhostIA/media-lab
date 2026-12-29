@@ -15,6 +15,16 @@ services:
       # First Library folder (Aurral's own downloads). Inside /data, so Jellyfin sees the same path.
       # After the first start, Settings > Library is authoritative.
       LIBRARY_FOLDER: /data/media/aurral
+      # Keycloak login (realm lab, client aurral), for the tailnet URL https://media-apps.tail9d35ca.ts.net:10000.
+      # The password form stays (3.0.1 has no OIDC_ONLY), so the LAN keeps http://192.168.8.201:3001 as before.
+      # OIDC_CLIENT_SECRET comes from aurral/secrets.env. Admin role: Keycloak group "admins" (ID-token claim).
+      OIDC_ENABLED: "true"
+      OIDC_ISSUER: https://sso.ghostia.dev/realms/lab
+      OIDC_CLIENT_ID: aurral
+      OIDC_REDIRECT_URI: https://media-apps.tail9d35ca.ts.net:10000/sso/callback
+      OIDC_GROUPS_CLAIM: groups
+      OIDC_ADMIN_GROUPS: admins
+      OIDC_DOMAIN: https://sso.ghostia.dev
     # AURRAL_API_KEY (admin API key, >= 32 chars or Aurral refuses to start), rendered from
     # secrets.env.tpl by playbooks/media-stack.yml (op inject). Optional: without it Aurral generates its own.
     env_file:

@@ -1,0 +1,42 @@
+---
+# tailscale serve: HTTPS on the tailnet only (<host>.<tailnet>.ts.net, Let's Encrypt certificate kept
+# by tailscaled), one HTTPS port per local app. Nothing is published to the internet (that would be
+# Funnel). Routes come from tailscale_serve_routes (per host); the config persists in tailscaled.
+# Converges: when the live serve config differs from the wanted one, it is reset and rebuilt.
+
+- name: Read the current serve config
+  ansible.builtin.command:
+    argv: [tailscale, serve, status, --json]
+  register: tailscale_serve_raw
+  changed_when: false
+  check_mode: false
+
+- name: Compare it with tailscale_serve_routes (sorted [port, target] pairs)
+  ansible.builtin.set_fact:
+    tailscale_serve_have: >-
+      {% set out = [] %}
+      {% for key, web in ((tailscale_serve_raw.stdout | default('{}', true) | from_json).Web | default({})).items() %}
+      {% set _ = out.append([key.split(':')[-1] | int, web.Handlers['/'].Proxy | default('')]) %}
+      {% endfor %}
+      {{ out | sort }}
+    tailscale_serve_want: >-
+      {% set out = [] %}
+      {% for r in tailscale_serve_routes %}
+      {% set _ = out.append([r.port | int, r.target]) %}
+      {% endfor %}
+      {{ out | sort }}
+
+- name: Reset the serve config (it differs from tailscale_serve_routes)
+  ansible.builtin.command:
+    argv: [tailscale, serve, reset]
+  changed_when: true
+  when: tailscale_serve_have != tailscale_serve_want
+
+- name: Serve each route over HTTPS on the tailnet
+  ansible.builtin.command:
+    argv: [tailscale, serve, --bg, "--https={{ item.port }}", "{{ item.target }}"]
+  loop: "{{ tailscale_serve_routes | sort(attribute='port') }}"
+  loop_control:
+    label: "https://{{ tailscale_hostname }}:{{ item.port }} -> {{ item.target }}"
+  changed_when: true
+  when: tailscale_serve_have != tailscale_serve_want

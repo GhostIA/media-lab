@@ -1,0 +1,22 @@
+# cloudflared: runs the Cloudflare Tunnel "media-lab" (terraform/cloudflare) on VM 202. Outbound only;
+# its single public route is sso.ghostia.dev -> http://keycloak:8080 (admin paths answered 404 at the
+# edge). Ingress rules live in Terraform, not here. The run token comes from 1Password.
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    container_name: cloudflared
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "--metrics", "127.0.0.1:2000", "run"]
+    env_file: cloudflared/secrets.env   # TUNNEL_TOKEN
+    environment:
+      TZ: ${TZ:-America/Chicago}
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:2000", "ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}

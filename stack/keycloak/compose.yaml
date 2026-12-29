@@ -36,13 +36,14 @@ services:
       - 127.0.0.1:8080:8080   # admin console via `ssh -L 8080:localhost:8080 media@192.168.8.202`
     mem_limit: 900m
     healthcheck:
-      # no curl in the image: ask the management port's readiness endpoint over bash's /dev/tcp
+      # no curl in the image: ask the management port's readiness endpoint over bash's /dev/tcp.
+      # Match the overall status only: sub-checks (e.g. "Graceful Shutdown") report UP while Keycloak is DOWN.
       test:
         - CMD-SHELL
         - >-
           exec 3<>/dev/tcp/127.0.0.1/9000 &&
           printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
-          grep -q '"UP"' <&3
+          grep -q '^{"status":"UP"' <&3
       interval: 30s
       timeout: 10s
       retries: 5

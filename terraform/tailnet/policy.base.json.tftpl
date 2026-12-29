@@ -37,12 +37,13 @@
 			"dst": ["*"],
 			"ip":  ["*"]
 		},
-		// Jellyfin users: only Jellyfin (8096) and Seerr (5055) on the media VMs. No other ports,
-		// no Proxmox nodes, no LAN route.
+		// Jellyfin users: only the HTTPS names of Jellyfin (443) and Seerr (8443) that tailscale serve
+		// publishes on the media VMs (https://media-apps.<tailnet>.ts.net). No raw app ports, no
+		// Proxmox nodes, no LAN route.
 		{
 			"src": ["group:jellyfin-users"],
 			"dst": ["tag:media"],
-			"ip":  ["tcp:8096", "tcp:5055"]
+			"ip":  ["tcp:443", "tcp:8443"]
 		}
 
 		// Allow users in "group:example" to access "tag:example", but only from

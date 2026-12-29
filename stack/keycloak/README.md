@@ -25,13 +25,36 @@ generates is `https://sso.ghostia.dev` (`KC_HOSTNAME`), except the admin console
    `op read op://xmjfgnsondcvlqa6bovelwdztm/media-stack/keycloak_admin_password`.
 3. **master** realm → Users → create your permanent admin, set a password and give it the realm role
    `admin`. Log out, log in as that user, then delete `bootstrap-admin` (Keycloak flags it as temporary).
-4. Create the realm **`lab`** for people and apps. Users log in there
-   (`https://sso.ghostia.dev/realms/lab/account`). The master realm stays for Keycloak admins only.
-5. In `lab`: Realm settings → Login: turn off "User registration"; Authentication → set up OTP or
-   WebAuthn if wanted; Users → create the people who should log in.
+4. Realm **`lab`** (people and apps) comes from `playbooks/keycloak-realm.yml` (below); users log in
+   there (`https://sso.ghostia.dev/realms/lab/account`). The master realm stays for Keycloak admins only.
+5. Optional, in `lab`: Authentication → require OTP or WebAuthn.
 
-App clients (Jellyfin, Seerr, Aurral, Prometheus through oauth2-proxy) come in a later change, once the
-UIs are served over Tailscale.
+### Realm, groups and app clients (Ansible)
+
+```sh
+cd ansible && ansible-playbook playbooks/keycloak-realm.yml
+```
+
+Runs `stack/keycloak/realm-lab.sh` inside the container (kcadm): realm `lab` (no self-registration,
+brute-force protection), groups **`admins`** and **`media-users`**, a default `groups` claim (group names,
+in ID/access token and userinfo), and confidential clients with PKCE S256. Each client secret comes from
+1Password (`media-stack` / `keycloak_client_secret_<client>`, created by `secrets-init.yml`) and the same
+value goes to the app. Rerunnable; nothing is deleted. Once `bootstrap-admin` is gone, pass your admin:
+`-e keycloak_admin_user=<you> -e keycloak_admin_password_ref=op://...`.
+
+| Client | App | Redirect URI |
+|---|---|---|
+| `prometheus` | oauth2-proxy (VM 202) | `https://media-sec.tail9d35ca.ts.net/oauth2/callback` |
+| `jellyfin` | Jellyfin SSO plugin (VM 201) | `https://media-apps.tail9d35ca.ts.net/sso/OID/redirect/keycloak` |
+| `aurral` | Aurral native OIDC (VM 201) | `https://media-apps.tail9d35ca.ts.net:10000/sso/callback` |
+
+Seerr has no Keycloak login on purpose (tailnet + its own login only).
+
+### People
+
+Admin console → realm `lab` → Users → Add user (username, email, email verified) → Credentials → set a
+password → Groups → join **`admins`** (you: Prometheus, Jellyfin admin, Aurral admin) or
+**`media-users`** (everyone else). A Jellyfin/Aurral account is created at the first SSO login.
 
 ## Checks
 

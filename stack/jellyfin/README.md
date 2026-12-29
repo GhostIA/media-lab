@@ -80,3 +80,41 @@ VM 201 runs on intel-e50e6c and owns its UHD 630 (full passthrough, PVE PCI mapp
 
 `Device creation failed` in an `FFmpeg.Transcode-*.log` means QSV is on but the GPU is missing. Quick
 workaround: set Hardware acceleration to None (software does about 4x realtime at 720p on 4 cores).
+
+## Tailnet HTTPS and Keycloak login (SSO plugin)
+
+On the tailnet Jellyfin is <https://media-apps.tail9d35ca.ts.net> (`tailscale serve` :443 → `127.0.0.1:8096`).
+The LAN keeps <http://192.168.8.201:8096> with Jellyfin's own login; nothing changes there.
+
+SSO uses the maintained fork of the SSO plugin (the original 9p4 repo was archived on 2026-05-12):
+[K0lin/jellyfin-plugin-sso](https://github.com/K0lin/jellyfin-plugin-sso) **v5.1.x** (targetAbi 12.0, matches
+Jellyfin 12.4). Keycloak client `jellyfin` is created by `ansible/playbooks/keycloak-realm.yml`.
+
+One-time setup, in Jellyfin as admin:
+
+1. Dashboard → Plugins → Repositories → add
+   `https://raw.githubusercontent.com/k0lin/jellyfin-plugin-sso/manifest-release/manifest.json`.
+   Catalog → **SSO Authentication** → install, then restart Jellyfin (`docker restart jellyfin` on VM 201).
+2. Dashboard → Plugins → SSO-Auth → add an OpenID provider named **`keycloak`**:
+
+   | Field | Value |
+   |---|---|
+   | OpenID Endpoint | `https://sso.ghostia.dev/realms/lab` |
+   | Client ID | `jellyfin` |
+   | Client Secret | `op read op://xmjfgnsondcvlqa6bovelwdztm/media-stack/keycloak_client_secret_jellyfin` |
+   | Enabled / Enable Authorization / Enable All Folders | on |
+   | Roles | empty (everyone in realm `lab` may log in) |
+   | Admin Roles | `admins` |
+   | Role Claim | `groups` |
+   | Scheme Override | `https` (requests arrive as plain HTTP from `tailscale serve`) |
+
+3. Dashboard → General → Branding → Login disclaimer (a button on the login page, works on the tailnet URL):
+   `<form action="https://media-apps.tail9d35ca.ts.net/sso/OID/start/keycloak"><button class="raised block emby-button button-submit">Sign in with SSO</button></form>`
+
+Caveats:
+- **Native/TV apps** do not do SSO: keep Quick Connect on and approve their code from an SSO web session, or
+  use a Jellyfin password.
+- **Accounts are matched by username** (`preferred_username`): a Keycloak user named like an existing
+  Jellyfin user takes over that account. Use the same username for yourself on purpose, or link at
+  `/SSOViews/linking`.
+- With Enable Authorization, an SSO user outside `admins` loses Jellyfin admin at the next login.

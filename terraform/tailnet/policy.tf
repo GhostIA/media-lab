@@ -17,7 +17,7 @@ locals {
   lab_tag_owners = merge(
     { (var.terraform_tag) = distinct(concat(lookup(local.base_tag_owners, var.terraform_tag, []), ["autogroup:admin"])) },
     {
-      for t in concat(local.lab_tags, [local.exit_tag]) :
+      for t in concat(local.lab_tags, var.exit_node_enabled ? [local.exit_tag] : []) :
       t => distinct(concat(lookup(local.base_tag_owners, t, []), ["autogroup:admin", var.terraform_tag]))
     },
   )
@@ -31,7 +31,7 @@ locals {
     { src = concat([var.admin_src], local.lab_tags), dst = ["autogroup:internet"], ip = ["*"] },
   ]
 
-  lab_ssh = [
+  lab_ssh = [for s in [
     # Tailscale SSH into the exit node (it has no public SSH); re-authenticate every 12 h
     {
       action      = "check"
@@ -40,7 +40,7 @@ locals {
       dst         = [local.exit_tag]
       users       = ["root", "autogroup:nonroot"]
     },
-  ]
+  ] : s if var.exit_node_enabled]
 
   lab_node_attrs = [
     for a in [{ target = var.mullvad_targets, attr = ["mullvad"] }] : a if length(var.mullvad_targets) > 0
@@ -49,16 +49,16 @@ locals {
   # A public cloud VM must never reach into the lab, whatever the base rules say.
   lab_tests = [
     for t in [
-      { src = local.exit_tag, deny = ["tag:pve:22", "tag:pve:8006", "tag:media:22", "tag:router:80", "${cidrhost(var.lan_cidr, 200)}:8989"] },
-      { src = "tag:media", accept = ["tag:pve:8006", "tag:media:2049"] },
-    ] : t if var.policy_tests
+      { src = local.exit_tag, enabled = var.exit_node_enabled, deny = ["tag:pve:22", "tag:pve:8006", "tag:media:22", "tag:router:80", "${cidrhost(var.lan_cidr, 200)}:8989"] },
+      { src = "tag:media", enabled = true, accept = ["tag:pve:8006", "tag:media:2049"] },
+    ] : { for k, v in t : k => v if k != "enabled" } if var.policy_tests && t.enabled
   ]
 
   policy = merge(local.base, {
     tagOwners = merge(local.base_tag_owners, local.lab_tag_owners)
     grants    = concat(lookup(local.base, "grants", []), local.lab_grants)
     autoApprovers = merge(local.base_auto, {
-      exitNode = distinct(concat(lookup(local.base_auto, "exitNode", []), [local.exit_tag]))
+      exitNode = distinct(concat(lookup(local.base_auto, "exitNode", []), var.exit_node_enabled ? [local.exit_tag] : []))
       routes = merge(local.base_routes, {
         (var.lan_cidr) = distinct(concat(lookup(local.base_routes, var.lan_cidr, []), ["tag:router"]))
       })

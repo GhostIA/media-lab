@@ -5,17 +5,17 @@ output "exit_node_hostname" {
 
 output "exit_node_ipv4" {
   description = "Public IPv4 of the exit node."
-  value       = vultr_instance.exit.main_ip
+  value       = one(vultr_instance.exit[*].main_ip)
 }
 
 output "exit_node_ipv6" {
   description = "Public IPv6 of the exit node."
-  value       = vultr_instance.exit.v6_main_ip
+  value       = one(vultr_instance.exit[*].v6_main_ip)
 }
 
 output "exit_auth_key" {
   description = "Single-use key the exit node joined with (spent after first boot)."
-  value       = tailscale_tailnet_key.exit.key
+  value       = one(tailscale_tailnet_key.exit[*].key)
   sensitive   = true
 }
 

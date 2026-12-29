@@ -13,7 +13,9 @@ What it manages:
 - **Auth keys** (`tailscale_tailnet_key`): pre-authorized and tagged. One single-use 1-hour key
   for the exit node, and reusable 7-day keys `tag:pve` (Proxmox nodes) and `tag:media` (VMs
   200/201) for `ansible/playbooks/tailscale.yml`.
-- **A Vultr exit node** `vultr-exit-ams` (`tag:exit`): Debian 13, 1 vCPU / 1 GiB in Amsterdam. Its
+- **A Vultr exit node** `vultr-exit-ams` (`tag:exit`), **only with `exit_node_enabled = true`**
+  (default `false` since 2026-12-29: no Vultr resources, key, SSH rule or exit-node tests, and the
+  Vultr API is never called): Debian 13, 1 vCPU / 1 GiB in Amsterdam. Its
   firewall allows inbound UDP 41641 (WireGuard) only. It has no public SSH; use `tailscale ssh`.
 - **The GL.iNet router** (optional, once it has joined by hand): tagged `tag:router`, with its
   LAN route `192.168.8.0/24` approved.
@@ -56,8 +58,8 @@ Destroying the instance stops the Vultr charge (see "Destroy").
 
 | Item (vault) | Fields | Used as |
 |---|---|---|
-| `Vultr` (`y2gzkuozzzojcdddk25gspbe3m`, item id `4kfc3hdgfzuaq6t2pebm6err54`) | `api key` | `VULTR_API_KEY` |
-| `tailscale-terraform` (Lab, `xmjfgnsondcvlqa6bovelwdztm`), **create it in the bootstrap** | `client_id`, `client_secret`, `policy_identities` | `TAILSCALE_OAUTH_CLIENT_ID`, `TAILSCALE_OAUTH_CLIENT_SECRET`, `TF_VAR_policy_identities` |
+| `Vultr` (`y2gzkuozzzojcdddk25gspbe3m`, item id `4kfc3hdgfzuaq6t2pebm6err54`) | `api key` | `VULTR_API_KEY`, only with the exit node on (otherwise `.env.op` passes a placeholder: the provider needs a value to start) |
+| `console.tailscale.com API Key` (Lab, `xmjfgnsondcvlqa6bovelwdztm`, item id `4utzcp3wmivpyf2ycz4x3zrtqu`): the OAuth client (Trust credential) | `username` (client ID), `credential` (client secret, `tskey-client-…`), `policy_identities` | `TAILSCALE_OAUTH_CLIENT_ID`, `TAILSCALE_OAUTH_CLIENT_SECRET`, `TF_VAR_policy_identities` |
 | document `media-lab-tailnet-tfstate` (Lab) | this root's `terraform.tfstate` | backup, see "State" |
 
 `.env.op` points at the Vultr field by its label (`.../api key`, quoted because of the space).

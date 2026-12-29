@@ -1,0 +1,9 @@
+---
+# VMs that get a scheduled PVE snapshot (disks only, no RAM state). Every node gets the same cron
+# entry; the script only touches the listed VMs whose config lives on that node, so it follows migrations.
+pve_snapshots_vmids: [200, 201]
+# Automatic snapshots kept per VM (older "auto-*" ones are deleted; manual snapshots are never touched).
+pve_snapshots_keep: 7
+# Cron schedule (daily 03:15 node time).
+pve_snapshots_minute: "15"
+pve_snapshots_hour: "3"

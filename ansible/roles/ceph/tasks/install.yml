@@ -13,3 +13,11 @@
     stdin: "{{ 'y\n' * 5 }}"
   changed_when: true
   when: ceph_installed_version.rc != 0 or (' ' ~ ceph_version ~ ' ') not in ceph_installed_version.stdout
+
+# pveceph install/init link the cluster-wide config into /etc/ceph; a node whose Ceph packages came
+# from the PVE ISO (so the install above is skipped) lacks the link, and its RBD storage stays inactive.
+- name: Link /etc/ceph/ceph.conf to the cluster-wide config
+  ansible.builtin.file:
+    src: /etc/pve/ceph.conf
+    dest: /etc/ceph/ceph.conf
+    state: link

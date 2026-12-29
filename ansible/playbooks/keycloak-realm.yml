@@ -8,26 +8,31 @@
 #
 # usage (from ansible/):
 #   ansible-playbook playbooks/keycloak-realm.yml
-#   ansible-playbook playbooks/keycloak-realm.yml -e keycloak_admin_user=<your admin> \
-#     -e keycloak_admin_password_ref=op://...   # once bootstrap-admin is deleted
+#   ansible-playbook playbooks/keycloak-realm.yml   # signs in as master admin ghosty (1Password keycloak-master-ghosty)
 - name: Keycloak realm lab
   hosts: media-sec
   gather_facts: false
   vars:
-    keycloak_admin_user: bootstrap-admin
-    keycloak_admin_password_ref: op://{{ op_vault }}/media-stack/keycloak_admin_password
+    keycloak_admin_user: ghosty   # master-realm admin (bootstrap-admin was deleted 2026-12-29)
+    keycloak_admin_password_ref: op://{{ op_vault }}/keycloak-master-ghosty/password
     keycloak_realm_script: "{{ playbook_dir }}/../../stack/keycloak/realm-lab.sh"
     keycloak_realm_clients:
+      # Both the tailnet ts.net names (live now) and the ghostia.dev names (after Traefik) are allowed
+      # during the switch; drop the ts.net ones once the apps answer on ghostia.dev.
       - client_id: prometheus   # oauth2-proxy in front of Prometheus (stack/oauth2-proxy)
-        redirect_uris: ["https://prometheus.ghostia.dev/oauth2/callback"]
-        post_logout_uris: https://prometheus.ghostia.dev/*
+        home_url: https://media-sec.tail9d35ca.ts.net/
+        redirect_uris: ["https://media-sec.tail9d35ca.ts.net/oauth2/callback", "https://prometheus.ghostia.dev/oauth2/callback"]
+        post_logout_uris: https://media-sec.tail9d35ca.ts.net/*##https://prometheus.ghostia.dev/*
       - client_id: jellyfin     # Jellyfin SSO plugin (stack/jellyfin/README.md)
-        redirect_uris: ["https://jellyfin.ghostia.dev/sso/OID/redirect/keycloak"]
-        post_logout_uris: https://jellyfin.ghostia.dev/*
+        home_url: https://media-apps.tail9d35ca.ts.net/
+        redirect_uris: ["https://media-apps.tail9d35ca.ts.net/sso/OID/redirect/keycloak", "https://jellyfin.ghostia.dev/sso/OID/redirect/keycloak"]
+        post_logout_uris: https://media-apps.tail9d35ca.ts.net/*##https://jellyfin.ghostia.dev/*
       - client_id: aurral       # Aurral native OIDC (stack/aurral)
-        redirect_uris: ["https://aurral.ghostia.dev/sso/callback"]
-        post_logout_uris: https://aurral.ghostia.dev/*
+        home_url: https://media-apps.tail9d35ca.ts.net:10000/
+        redirect_uris: ["https://media-apps.tail9d35ca.ts.net:10000/sso/callback", "https://aurral.ghostia.dev/sso/callback"]
+        post_logout_uris: https://media-apps.tail9d35ca.ts.net:10000/*##https://aurral.ghostia.dev/*
       - client_id: cloudflare   # Cloudflare Access login for sso.ghostia.dev/admin (terraform/cloudflare/access.tf)
+        home_url: https://sso.ghostia.dev/admin/
         redirect_uris: ["https://deaglenat.cloudflareaccess.com/cdn-cgi/access/callback"]
         post_logout_uris: "+"
   tasks:
@@ -79,7 +84,7 @@
     - name: One OIDC client per app
       ansible.builtin.command:
         argv: [docker, exec, -i, -e, KC_ADMIN_USER, -e, KC_ADMIN_PASSWORD, -e, CLIENT_ID, -e, CLIENT_SECRET,
-               -e, REDIRECT_URIS, -e, POST_LOGOUT_URIS, keycloak, bash, -s]
+               -e, REDIRECT_URIS, -e, POST_LOGOUT_URIS, -e, HOME_URL, keycloak, bash, -s]
         stdin: "{{ lookup('ansible.builtin.file', keycloak_realm_script) }}"
       environment:
         KC_ADMIN_USER: "{{ keycloak_admin_user }}"
@@ -88,6 +93,7 @@
         CLIENT_SECRET: "{{ keycloak_secrets[item.client_id] }}"
         REDIRECT_URIS: "{{ item.redirect_uris | to_json }}"
         POST_LOGOUT_URIS: "{{ item.post_logout_uris }}"
+        HOME_URL: "{{ item.home_url | default('') }}"
       loop: "{{ keycloak_realm_clients }}"
       loop_control:
         label: "{{ item.client_id }}"

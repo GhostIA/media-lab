@@ -39,8 +39,7 @@ Runs `stack/keycloak/realm-lab.sh` inside the container (kcadm): realm `lab` (no
 brute-force protection), groups **`admins`** and **`media-users`**, a default `groups` claim (group names,
 in ID/access token and userinfo), and confidential clients with PKCE S256. Each client secret comes from
 1Password (`media-stack` / `keycloak_client_secret_<client>`, created by `secrets-init.yml`) and the same
-value goes to the app. Rerunnable; nothing is deleted. Once `bootstrap-admin` is gone, pass your admin:
-`-e keycloak_admin_user=<you> -e keycloak_admin_password_ref=op://...`.
+value goes to the app. Rerunnable; nothing is deleted. It signs in as the master admin `ghosty` (1Password `keycloak-master-ghosty`).
 
 | Client | App | Redirect URI |
 |---|---|---|

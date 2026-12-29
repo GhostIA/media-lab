@@ -29,13 +29,20 @@
 	// Define grants that govern access for users, groups, autogroups, tags,
 	// Tailscale IP addresses, and subnet ranges.
 	"grants": [
-		// Allow all connections.
-		// Comment this section out if you want to define specific restrictions.
-
+		// 2026-12-29: the old "allow all" (* -> *) grant is replaced by the two below.
+		// The owner/admins and the non-lab tagged devices keep full access (as before). The lab tags
+		// (tag:pve, tag:media, tag:router) get their own narrower grants from policy.tf.
 		{
-			"src": ["*"],
+			"src": ["autogroup:owner", "autogroup:admin", "tag:cloud-node", "tag:k8s", "tag:k8s-operator", "tag:pi-router"],
 			"dst": ["*"],
 			"ip":  ["*"]
+		},
+		// Jellyfin users: only Jellyfin (8096) and Seerr (5055) on the media VMs. No other ports,
+		// no Proxmox nodes, no LAN route.
+		{
+			"src": ["group:jellyfin-users"],
+			"dst": ["tag:media"],
+			"ip":  ["tcp:8096", "tcp:5055"]
 		}
 
 		// Allow users in "group:example" to access "tag:example", but only from

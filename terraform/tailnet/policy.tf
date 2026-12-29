@@ -51,6 +51,8 @@ locals {
     for t in [
       { src = local.exit_tag, enabled = var.exit_node_enabled, deny = ["tag:pve:22", "tag:pve:8006", "tag:media:22", "tag:router:80", "${cidrhost(var.lan_cidr, 200)}:8989"] },
       { src = "tag:media", enabled = true, accept = ["tag:pve:8006", "tag:media:2049"] },
+      # lab VMs no longer reach the owner's own devices or the other tagged devices (no more * -> *)
+      { src = "tag:media", enabled = true, deny = ["tag:k8s:443", "tag:cloud-node:22"] },
     ] : { for k, v in t : k => v if k != "enabled" } if var.policy_tests && t.enabled
   ]
 

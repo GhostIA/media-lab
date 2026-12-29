@@ -17,20 +17,19 @@
     keycloak_admin_password_ref: op://{{ op_vault }}/keycloak-master-ghosty/password
     keycloak_realm_script: "{{ playbook_dir }}/../../stack/keycloak/realm-lab.sh"
     keycloak_realm_clients:
-      # Both the tailnet ts.net names (live now) and the ghostia.dev names (after Traefik) are allowed
-      # during the switch; drop the ts.net ones once the apps answer on ghostia.dev.
+      # App URLs: *.ghostia.dev, tailnet only (Traefik on VMs 201/202, stack/traefik).
       - client_id: prometheus   # oauth2-proxy in front of Prometheus (stack/oauth2-proxy)
-        home_url: https://media-sec.tail9d35ca.ts.net/
-        redirect_uris: ["https://media-sec.tail9d35ca.ts.net/oauth2/callback", "https://prometheus.ghostia.dev/oauth2/callback"]
-        post_logout_uris: https://media-sec.tail9d35ca.ts.net/*##https://prometheus.ghostia.dev/*
+        home_url: https://prometheus.ghostia.dev/
+        redirect_uris: ["https://prometheus.ghostia.dev/oauth2/callback"]
+        post_logout_uris: https://prometheus.ghostia.dev/*
       - client_id: jellyfin     # Jellyfin SSO plugin (stack/jellyfin/README.md)
-        home_url: https://media-apps.tail9d35ca.ts.net/
-        redirect_uris: ["https://media-apps.tail9d35ca.ts.net/sso/OID/redirect/keycloak", "https://jellyfin.ghostia.dev/sso/OID/redirect/keycloak"]
-        post_logout_uris: https://media-apps.tail9d35ca.ts.net/*##https://jellyfin.ghostia.dev/*
+        home_url: https://jellyfin.ghostia.dev/
+        redirect_uris: ["https://jellyfin.ghostia.dev/sso/OID/redirect/keycloak"]
+        post_logout_uris: https://jellyfin.ghostia.dev/*
       - client_id: aurral       # Aurral native OIDC (stack/aurral)
-        home_url: https://media-apps.tail9d35ca.ts.net:10000/
-        redirect_uris: ["https://media-apps.tail9d35ca.ts.net:10000/sso/callback", "https://aurral.ghostia.dev/sso/callback"]
-        post_logout_uris: https://media-apps.tail9d35ca.ts.net:10000/*##https://aurral.ghostia.dev/*
+        home_url: https://aurral.ghostia.dev/
+        redirect_uris: ["https://aurral.ghostia.dev/sso/callback"]
+        post_logout_uris: https://aurral.ghostia.dev/*
       - client_id: cloudflare   # Cloudflare Access login for sso.ghostia.dev/admin (terraform/cloudflare/access.tf)
         home_url: https://sso.ghostia.dev/admin/
         redirect_uris: ["https://deaglenat.cloudflareaccess.com/cdn-cgi/access/callback"]

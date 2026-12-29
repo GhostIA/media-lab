@@ -1,0 +1,48 @@
+# Routers for both VMs. A backend that does not run on this VM just answers 502, and its name never
+# points here anyway (jellyfin/seerr/aurral -> VM 201, prometheus -> VM 202).
+http:
+  routers:
+    jellyfin:
+      rule: Host(`jellyfin.ghostia.dev`)
+      entryPoints: [websecure]
+      service: jellyfin
+      middlewares: [hsts]
+    seerr:
+      rule: Host(`seerr.ghostia.dev`)
+      entryPoints: [websecure]
+      service: seerr
+      middlewares: [hsts]
+    aurral:
+      rule: Host(`aurral.ghostia.dev`)
+      entryPoints: [websecure]
+      service: aurral
+      middlewares: [hsts]
+    prometheus:   # oauth2-proxy (Keycloak group admins) in front of Prometheus
+      rule: Host(`prometheus.ghostia.dev`)
+      entryPoints: [websecure]
+      service: prometheus
+      middlewares: [hsts]
+
+  services:
+    jellyfin:
+      loadBalancer:
+        servers: [{url: "http://jellyfin:8096"}]
+    seerr:
+      loadBalancer:
+        servers: [{url: "http://seerr:5055"}]
+    aurral:
+      loadBalancer:
+        servers: [{url: "http://aurral:3001"}]
+    prometheus:
+      loadBalancer:
+        servers: [{url: "http://oauth2-proxy:4180"}]
+
+  middlewares:
+    hsts:
+      headers:
+        stsSeconds: 31536000
+
+tls:
+  options:
+    default:
+      minVersion: VersionTLS12

@@ -59,7 +59,7 @@ built-in yt-dlp), not from Lidarr.
 
 ## Tailnet HTTPS and Keycloak login
 
-On the tailnet Aurral is <https://media-apps.tail9d35ca.ts.net:10000> (`tailscale serve` → `127.0.0.1:3001`),
+On the tailnet Aurral is <https://aurral.ghostia.dev> (Traefik on VM 201, `stack/traefik`),
 with a **Sign in with SSO** button (native OIDC, Keycloak realm `lab`, client `aurral`; settings in
 `compose.yaml`, secret `keycloak_client_secret_aurral`). Keycloak group `admins` → Aurral admin. The
 password form stays (Aurral 3.0.1 has no OIDC-only switch), and the LAN URL works as before. SSO users are

@@ -83,7 +83,7 @@ workaround: set Hardware acceleration to None (software does about 4x realtime a
 
 ## Tailnet HTTPS and Keycloak login (SSO plugin)
 
-On the tailnet Jellyfin is <https://media-apps.tail9d35ca.ts.net> (`tailscale serve` :443 → `127.0.0.1:8096`).
+On the tailnet Jellyfin is <https://jellyfin.ghostia.dev> (Traefik on VM 201, `stack/traefik`).
 The LAN keeps <http://192.168.8.201:8096> with Jellyfin's own login; nothing changes there.
 
 SSO uses the maintained fork of the SSO plugin (the original 9p4 repo was archived on 2026-05-12):
@@ -106,10 +106,10 @@ One-time setup, in Jellyfin as admin:
    | Roles | empty (everyone in realm `lab` may log in) |
    | Admin Roles | `admins` |
    | Role Claim | `groups` |
-   | Scheme Override | `https` (requests arrive as plain HTTP from `tailscale serve`) |
+   | Scheme Override | `https` (requests arrive as plain HTTP from Traefik) |
 
 3. Dashboard → General → Branding → Login disclaimer (a button on the login page, works on the tailnet URL):
-   `<form action="https://media-apps.tail9d35ca.ts.net/sso/OID/start/keycloak"><button class="raised block emby-button button-submit">Sign in with SSO</button></form>`
+   `<form action="https://jellyfin.ghostia.dev/sso/OID/start/keycloak"><button class="raised block emby-button button-submit">Sign in with SSO</button></form>`
 
 Caveats:
 - **Native/TV apps** do not do SSO: keep Quick Connect on and approve their code from an SSO web session, or

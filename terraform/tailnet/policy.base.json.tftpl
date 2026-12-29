@@ -37,13 +37,13 @@
 			"dst": ["*"],
 			"ip":  ["*"]
 		},
-		// Jellyfin users: only the HTTPS names of Jellyfin (443) and Seerr (8443) that tailscale serve
-		// publishes on the media VMs (https://media-apps.<tailnet>.ts.net). No raw app ports, no
-		// Proxmox nodes, no LAN route.
+		// Jellyfin users: only HTTPS (443) on the media VMs, where Traefik serves
+		// https://jellyfin.ghostia.dev and https://seerr.ghostia.dev (prometheus.ghostia.dev also answers
+		// there but needs Keycloak group admins). No raw app ports, no Proxmox nodes, no LAN route.
 		{
 			"src": ["group:jellyfin-users"],
 			"dst": ["tag:media"],
-			"ip":  ["tcp:443", "tcp:8443"]
+			"ip":  ["tcp:443"]
 		}
 
 		// Allow users in "group:example" to access "tag:example", but only from

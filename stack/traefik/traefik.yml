@@ -32,9 +32,6 @@ certificatesResolvers:
       dnsChallenge:
         provider: cloudflare          # CF_DNS_API_TOKEN (1Password cloudflare-dns-traefik/token)
         resolvers: ["1.1.1.1:53", "1.0.0.1:53"]
-        # The home network intercepts all outgoing port-53 DNS and refuses non-recursive queries,
-        # so lego cannot ask Cloudflare's nameservers whether the TXT record is live. Skip that
-        # check and wait instead; Let's Encrypt verifies from outside, where Cloudflare answers.
-        propagation:
-          disableChecks: true
-          delayBeforeChecks: 60s
+        # lego checks Cloudflare's nameservers directly before asking Let's Encrypt. That needs the
+        # router's "DNS override" off (it was on until 2026-12-29 and intercepted all port-53 DNS);
+        # if it ever comes back, set propagation: {disableChecks: true, delayBeforeChecks: 60s}.

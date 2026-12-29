@@ -20,8 +20,8 @@ LAN clients keep using the plain `http://192.168.8.x:<port>` URLs.
   1Password `cloudflare-dns-traefik/token` (the same token as `terraform/cloudflare`, reused by choice:
   rotate both together). Stored in `/opt/media-stack/config/traefik/acme.json` (mode 600); renewed
   automatically about 30 days before expiry. No port 80, nothing forwarded on the router.
-- **Propagation check is off** (`traefik.yml`): the home network intercepts all outgoing port-53 DNS and
-  refuses the non-recursive queries lego uses, so Traefik waits 60 s and lets Let's Encrypt verify.
+- **Propagation check** needs direct DNS to Cloudflare's nameservers: keep the GL.iNet router's "DNS
+  override" off (it intercepted all port-53 DNS and broke the check). Fallback in `traefik.yml`.
 - Same `dynamic.yml` on both VMs; a router whose backend is not on that VM just answers 502, and its name
   never points there.
 - Hardened: runs as `PUID:PGID`, read-only root filesystem, all capabilities dropped, no Docker socket.

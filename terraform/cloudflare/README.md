@@ -13,7 +13,7 @@ published; they stay on the LAN and the tailnet.
 | `tf.sh` | runs `terraform` with the credentials from the repo-root `.env` |
 | `store-token.sh` | copies the run token into 1Password (`media-stack` / `cloudflared_tunnel_token`) |
 
-Ingress, in order: `sso.ghostia.dev` paths matching `^/(admin|realms/master)(/.*)?$` → `http_status:404`;
+Ingress, in order: `sso.ghostia.dev` paths matching `^/$|^/(admin|realms/master)(/.*)?$` (bare root: the welcome page redirects to the admin URL) → `http_status:404`;
 the rest of `sso.ghostia.dev` → `http://keycloak:8080`; anything else → `http_status:404`.
 
 ## Credentials

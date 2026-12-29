@@ -30,11 +30,12 @@ variable "keycloak_origin" {
   default     = "http://keycloak:8080"
 }
 
-# Answered with 404 at Cloudflare's edge, before reaching Keycloak: the admin console and admin API,
-# and the master realm (where the Keycloak admins log in). Both stay reachable on the LAN/tailnet
-# at http://192.168.8.202:8080. Cloudflare matches `path` as a regular expression.
+# Answered with 404 at Cloudflare's edge, before reaching Keycloak: the bare root (Keycloak's welcome
+# page redirects to the admin console URL), the admin console and admin API, and the master realm
+# (where the Keycloak admins log in). The admin console is reached only through an SSH tunnel to
+# VM 202 (localhost:8080). Cloudflare matches `path` as a regular expression.
 variable "blocked_path_regex" {
   description = "Paths of sso_hostname that are never served publicly"
   type        = string
-  default     = "^/(admin|realms/master)(/.*)?$"
+  default     = "^/$|^/(admin|realms/master)(/.*)?$"
 }

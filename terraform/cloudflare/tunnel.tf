@@ -8,18 +8,22 @@ resource "cloudflare_zero_trust_tunnel_cloudflared" "media_lab" {
 }
 
 resource "cloudflare_zero_trust_tunnel_cloudflared_config" "media_lab" {
+  # Access must guard /admin and /realms/master before the tunnel stops answering them with 404.
+  depends_on = [cloudflare_zero_trust_access_application.keycloak_admin]
+
   account_id = var.account_id
   tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.media_lab.id
 
   config = {
     ingress = [
-      # 1. admin console, admin API and master realm: never public
+      # 1. bare root: the welcome page only redirects to the admin console
       {
         hostname = var.sso_hostname
         path     = var.blocked_path_regex
         service  = "http_status:404"
       },
-      # 2. everything else on sso.ghostia.dev: Keycloak (user realms, login pages, OIDC endpoints)
+      # 2. everything else on sso.ghostia.dev: Keycloak. /admin and /realms/master pass only after
+      #    Cloudflare Access (access.tf) let the request through.
       {
         hostname = var.sso_hostname
         service  = var.keycloak_origin

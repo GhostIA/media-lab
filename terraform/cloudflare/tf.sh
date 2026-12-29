@@ -28,4 +28,7 @@ for v in CLOUDFLARE_API_TOKEN TF_VAR_account_id TF_VAR_zone_id; do
   eval "[ -n \"\$$v\" ]" || { echo "tf.sh: $v not found in $env_file" >&2; exit 1; }
 done
 export CLOUDFLARE_API_TOKEN TF_VAR_account_id TF_VAR_zone_id
+# Keycloak client secret for the Access login provider (1Password, same value as in Keycloak)
+TF_VAR_keycloak_access_client_secret=$(op read "op://xmjfgnsondcvlqa6bovelwdztm/media-stack/keycloak_client_secret_cloudflare")
+export TF_VAR_keycloak_access_client_secret
 exec terraform "$@"

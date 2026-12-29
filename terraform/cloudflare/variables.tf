@@ -31,11 +31,30 @@ variable "keycloak_origin" {
 }
 
 # Answered with 404 at Cloudflare's edge, before reaching Keycloak: the bare root (Keycloak's welcome
-# page redirects to the admin console URL), the admin console and admin API, and the master realm
-# (where the Keycloak admins log in). The admin console is reached only through an SSH tunnel to
-# VM 202 (localhost:8080). Cloudflare matches `path` as a regular expression.
+# page redirects to the admin console). /admin and /realms/master are NOT blocked here any more: the
+# Access application in access.tf guards them (Keycloak group admins). Regular expression.
 variable "blocked_path_regex" {
   description = "Paths of sso_hostname that are never served publicly"
   type        = string
-  default     = "^/$|^/(admin|realms/master)(/.*)?$"
+  default     = "^/$"
+}
+
+# Secret of the Keycloak client "cloudflare" (realm lab): the same 1Password value that
+# ansible/playbooks/keycloak-realm.yml gives to Keycloak. tf.sh reads it (op read).
+variable "keycloak_access_client_secret" {
+  description = "Client secret of Keycloak client cloudflare (Access login)"
+  type        = string
+  sensitive   = true
+}
+
+# Tailnet-only app names (apps-dns.tf): name -> Tailscale IP of the VM that serves it.
+variable "tailnet_apps" {
+  description = "ghostia.dev app names and the 100.x address they resolve to"
+  type        = map(string)
+  default = {
+    jellyfin   = "100.100.60.120" # VM 201 media-apps
+    seerr      = "100.100.60.120"
+    aurral     = "100.100.60.120"
+    prometheus = "100.100.159.30" # VM 202 media-sec
+  }
 }

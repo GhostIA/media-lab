@@ -88,10 +88,10 @@
 
 	"nodeAttrs": [
 		{
-			// Funnel policy, which lets tailnet members control Funnel
-			// for their own devices.
+			// Funnel (publishes a device's service on the public internet): admins only since
+			// 2026-12-29. The lab's only public hostname is sso.ghostia.dev (Cloudflare Tunnel).
 			// Learn more at https://tailscale.com/kb/1223/tailscale-funnel/
-			"target": ["autogroup:member"],
+			"target": ["autogroup:admin"],
 
 			"attr": ["funnel"]
 		}

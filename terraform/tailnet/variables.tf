@@ -52,6 +52,14 @@ variable "policy_tests" {
   default     = true
 }
 
+# --- exit node (exit_node.tf) ---
+
+variable "exit_node_enabled" {
+  description = "Create the Vultr exit node (instance, firewall, single-use key, its SSH rule and policy tests). Off: nothing touches Vultr."
+  type        = bool
+  default     = false
+}
+
 # --- auth keys (keys.tf) ---
 
 variable "exit_key_expiry_seconds" {

@@ -6,6 +6,7 @@
 # user_data (Vultr metadata) and cloud-init files. Once used or expired it is worthless and is
 # not re-minted (recreate_if_invalid = never), so later plans stay quiet.
 resource "tailscale_tailnet_key" "exit" {
+  count               = var.exit_node_enabled ? 1 : 0
   description         = "vultr exit node"
   reusable            = false
   ephemeral           = false

@@ -41,8 +41,11 @@ VM 202 "media-sec"    (Debian 13, 192.168.8.202, node intel-91c45d, 2 vCPU / 3 G
  ├─ /data = read-only NFS mount of 192.168.8.200:/data (export is ro for this VM too)
  └─ compose project "media-stack", services of this VM only
      ├─ prometheus   :9090   metrics, scrapes node-exporter :9100 on VM 200/201/202
-     ├─ clamav + clamav-scan  daily scan of /data, report only (stack/clamav/README.md)
-     └─ oauth2-proxy :4180   Auth0 login for Prometheus; prepared, not running yet
+     ├─ clamav-scan          nightly 02:30 scan of /data, report only (stack/clamav-scan/README.md)
+     ├─ keycloak  127.0.0.1:8080  identity provider; public ONLY as https://sso.ghostia.dev (stack/keycloak)
+     ├─ keycloak-db          PostgreSQL for Keycloak (not published)
+     ├─ cloudflared          Cloudflare Tunnel media-lab, outbound only (terraform/cloudflare)
+     └─ oauth2-proxy :4180   prepared, not running (to be reworked for Keycloak)
 
 Container names resolve only inside one VM (one Docker network per VM): across VMs use IP:port.
 
@@ -100,6 +103,7 @@ LAN only, plain HTTP, one port per app (so an auth proxy can be put in front lat
 | qBittorrent (Lidarr) | http://192.168.8.200:8081 | `curl -fsS -o /dev/null -w '%{http_code}\n' http://192.168.8.200:8081/` | `200` |
 | Prometheus | http://192.168.8.202:9090 | `curl -fsS http://192.168.8.202:9090/-/healthy` | `Prometheus Server is Healthy.` |
 | node-exporter | http://192.168.8.20{0,1,2}:9100/metrics | `curl -fsS -o /dev/null -w '%{http_code}\n' http://192.168.8.200:9100/metrics` | `200` |
+| Keycloak | https://sso.ghostia.dev (public; admin console via `ssh -L 8080:localhost:8080 media@192.168.8.202`) | `curl -fsS https://sso.ghostia.dev/realms/lab/.well-known/openid-configuration` | JSON with `"issuer"` |
 | Snort / ClamAV | no UI | `docker logs snort` (VM 200, 201), `docker logs clamav-scan` (VM 202) | see their READMEs |
 
 All at once:

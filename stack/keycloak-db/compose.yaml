@@ -1,10 +1,12 @@
 # PostgreSQL for Keycloak only, on VM 202. Not published: Keycloak reaches it on the Compose network.
-# Data in ${CONFIG_ROOT}/keycloak-db (VM 202's local disk; the entrypoint chowns it to postgres).
+# Data in ${CONFIG_ROOT}/keycloak-db (VM 202's local disk). Runs as PUID:PGID, the owner the media_stack
+# role gives every config dir on each deploy (as the image's postgres user it lost access after a redeploy).
 services:
   keycloak-db:
     image: postgres:17.12-alpine
     container_name: keycloak-db
     restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
     env_file: keycloak-db/secrets.env   # POSTGRES_PASSWORD
     environment:
       TZ: ${TZ:-America/Chicago}

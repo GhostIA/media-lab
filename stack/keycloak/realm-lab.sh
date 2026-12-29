@@ -2,7 +2,8 @@
 # Create or update realm "lab" in Keycloak (runs INSIDE the keycloak container, via
 # ansible/playbooks/keycloak-realm.yml). Idempotent: existing objects are updated, never deleted.
 # Input (environment, never argv): KC_ADMIN_USER KC_ADMIN_PASSWORD; for a client also CLIENT_ID,
-# CLIENT_SECRET, REDIRECT_URIS (JSON array) and POST_LOGOUT_URIS ("##"-separated, Keycloak's format).
+# CLIENT_SECRET, REDIRECT_URIS (JSON array), POST_LOGOUT_URIS ("##"-separated, Keycloak's format) and
+# HOME_URL (optional).
 # Without CLIENT_ID: realm, groups and the "groups" client scope. With CLIENT_ID: that client only.
 set -euo pipefail
 kc() { /opt/keycloak/bin/kcadm.sh "$@" --config /tmp/kcadm.config; }
@@ -58,7 +59,8 @@ attrs=(-s enabled=true -s protocol=openid-connect -s publicClient=false
        -s implicitFlowEnabled=false -s serviceAccountsEnabled=false
        -s "redirectUris=$REDIRECT_URIS" -s 'webOrigins=["+"]'
        -s 'attributes."pkce.code.challenge.method"=S256'
-       -s "attributes.\"post.logout.redirect.uris\"=${POST_LOGOUT_URIS:-+}")
+       -s "attributes.\"post.logout.redirect.uris\"=${POST_LOGOUT_URIS:-+}"
+       -s "baseUrl=${HOME_URL:-}")   # "Home URL" in the console and the account page's app links
 id=$(kc get clients -r lab -q clientId="$CLIENT_ID" --fields id --format csv --noquotes)
 if [ -z "$id" ]; then
   kc create clients -r lab -s clientId="$CLIENT_ID" "${attrs[@]}" >/dev/null

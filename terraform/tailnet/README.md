@@ -110,6 +110,7 @@ are put in by hand first, and Terraform takes the policy over afterwards.
    | `auth_keys` | `tag:terraform` | `tailscale_tailnet_key` (keys can carry `tag:terraform` or the tags it owns) |
    | `devices:core` | `tag:terraform` | `tailscale_device_tags` and `data.tailscale_device` (router) |
    | `devices:routes` | none | `tailscale_device_subnet_routes` (router LAN route) |
+   | `dns` | none | `tailscale_dns_split_nameservers` (split DNS for ghostia.dev, `dns.tf`) |
 
    Copy the client ID and secret (the console shows the secret only once).
 

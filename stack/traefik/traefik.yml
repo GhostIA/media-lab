@@ -1,0 +1,37 @@
+# Traefik static configuration (stack/traefik/compose.yaml).
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+
+log:
+  level: INFO
+
+entryPoints:
+  websecure:
+    address: ":443"
+    http:
+      tls:
+        certResolver: letsencrypt
+        domains:
+          - main: "*.ghostia.dev"   # one wildcard; individual app names stay out of CT logs
+  ping:
+    address: "127.0.0.1:8082"       # container-local, for the health check
+
+ping:
+  entryPoint: ping
+
+providers:
+  file:
+    filename: /etc/traefik/dynamic.yml
+    watch: true
+
+certificatesResolvers:
+  letsencrypt:
+    acme:
+      storage: /acme/acme.json
+      dnsChallenge:
+        provider: cloudflare          # CF_DNS_API_TOKEN (1Password cloudflare-dns-traefik/token)
+        resolvers: ["1.1.1.1:53", "1.0.0.1:53"]
+        # lego checks Cloudflare's nameservers directly before asking Let's Encrypt. That needs the
+        # router's "DNS override" off (it was on until 2026-12-29 and intercepted all port-53 DNS);
+        # if it ever comes back, set propagation: {disableChecks: true, delayBeforeChecks: 60s}.

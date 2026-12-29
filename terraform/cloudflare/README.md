@@ -58,3 +58,13 @@ op document get media-lab-cloudflare-tfstate --vault xmjfgnsondcvlqa6bovelwdztm 
 
 If the state is lost: delete the tunnel and the `sso` record in the dashboard and apply again (new
 token → `store-token.sh` → deploy VM 202), or `terraform import` them.
+
+## Access and app names
+
+- `access.tf`: Cloudflare Access in front of `sso.ghostia.dev/admin` and `/realms/master`. Login is
+  Keycloak itself (realm `lab`, client `cloudflare`, PKCE); only the group `admins` passes. The
+  `lab` login pages stay outside the application, so there is no loop. The tunnel no longer 404s
+  these paths (only the bare `/`), and it waits for Access in the apply order.
+- `apps-dns.tf`: `jellyfin`, `seerr`, `aurral`, `prometheus` `.ghostia.dev` as DNS-only A records to the
+  VMs' Tailscale addresses (tailnet only; Traefik serves them, `stack/traefik`).
+- `tf.sh` also reads `keycloak_client_secret_cloudflare` from 1Password for the Access login provider.

@@ -103,19 +103,22 @@ LAN only, plain HTTP, one port per app (so an auth proxy can be put in front lat
 | qBittorrent (Lidarr) | http://192.168.8.200:8081 | `curl -fsS -o /dev/null -w '%{http_code}\n' http://192.168.8.200:8081/` | `200` |
 | Prometheus | http://192.168.8.202:9090 | `curl -fsS http://192.168.8.202:9090/-/healthy` | `Prometheus Server is Healthy.` |
 | node-exporter | http://192.168.8.20{0,1,2}:9100/metrics | `curl -fsS -o /dev/null -w '%{http_code}\n' http://192.168.8.200:9100/metrics` | `200` |
-| Keycloak | https://sso.ghostia.dev (public; admin console via `ssh -L 8080:localhost:8080 media@192.168.8.202`) | `curl -fsS https://sso.ghostia.dev/realms/lab/.well-known/openid-configuration` | JSON with `"issuer"` |
+| Keycloak | https://sso.ghostia.dev (public; admin console https://sso.ghostia.dev/admin/ behind Cloudflare Access) | `curl -fsS https://sso.ghostia.dev/realms/lab/.well-known/openid-configuration` | JSON with `"issuer"` |
 | Snort / ClamAV | no UI | `docker logs snort` (VM 200, 201), `docker logs clamav-scan` (VM 202) | see their READMEs |
 
-Tailnet (HTTPS via `tailscale serve`, tailnet only; the LAN URLs above keep working without SSO):
+Tailnet (HTTPS via Traefik on VMs 201/202, `stack/traefik`; the names resolve to Tailscale addresses only, so
+they work on the tailnet and nowhere else; the LAN URLs above keep working without SSO):
 
 | App | Tailnet URL | Login |
 |---|---|---|
-| Jellyfin | https://media-apps.tail9d35ca.ts.net | Jellyfin login, or Keycloak via the SSO plugin |
-| Seerr | https://media-apps.tail9d35ca.ts.net:8443 | Seerr's own login only (no SSO, by choice) |
-| Aurral | https://media-apps.tail9d35ca.ts.net:10000 | password, or Keycloak (native OIDC) |
-| Prometheus | https://media-sec.tail9d35ca.ts.net | Keycloak group `admins` (oauth2-proxy) |
+| Jellyfin | https://jellyfin.ghostia.dev | Jellyfin login, or Keycloak via the SSO plugin |
+| Seerr | https://seerr.ghostia.dev | Seerr's own login, which uses Jellyfin accounts (no Keycloak, by choice) |
+| Aurral | https://aurral.ghostia.dev | password, or Keycloak (native OIDC) |
+| Prometheus | https://prometheus.ghostia.dev | Keycloak group `admins` (oauth2-proxy) |
 
-`group:jellyfin-users` on the tailnet reach only ports 443 and 8443 of the media VMs.
+`group:jellyfin-users` on the tailnet reach only port 443 of the media VMs. Tailnet devices resolve
+`ghostia.dev` through split DNS (1.1.1.1, `terraform/tailnet/dns.tf`), because the home router drops answers
+with 100.x addresses. While a device uses an exit node, split DNS is bypassed and the names do not resolve.
 
 All at once:
 

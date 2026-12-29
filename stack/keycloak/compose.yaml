@@ -1,7 +1,7 @@
 # Keycloak: the lab's identity provider (OIDC), on VM 202. See stack/keycloak/README.md.
-# Public URL https://sso.ghostia.dev through the Cloudflare Tunnel (stack/cloudflared); the admin
-# console and the master realm are blocked at Cloudflare's edge and reached only through an SSH
-# tunnel to this VM (port 8080 is bound to the VM's localhost).
+# Public URL https://sso.ghostia.dev through the Cloudflare Tunnel (stack/cloudflared). The admin
+# console (/admin) and the master realm sit behind Cloudflare Access (Keycloak group admins,
+# terraform/cloudflare/access.tf), then Keycloak's own admin login.
 services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.4
@@ -22,8 +22,7 @@ services:
       # permanent admin user and delete it (README)
       KC_BOOTSTRAP_ADMIN_USERNAME: bootstrap-admin
       # URLs Keycloak puts in tokens, redirects and pages
-      KC_HOSTNAME: https://sso.ghostia.dev
-      KC_HOSTNAME_ADMIN: http://localhost:8080
+      KC_HOSTNAME: https://sso.ghostia.dev   # also the admin console's URL (behind Cloudflare Access)
       # TLS ends at Cloudflare; cloudflared talks plain HTTP to Keycloak on the Compose network and
       # sends X-Forwarded-*, trusted only from Docker's private ranges
       KC_HTTP_ENABLED: "true"
@@ -33,7 +32,7 @@ services:
       KC_METRICS_ENABLED: "true"
       JAVA_OPTS_KC_HEAP: -Xms64m -Xmx512m
     ports:
-      - 127.0.0.1:8080:8080   # admin console via `ssh -L 8080:localhost:8080 media@192.168.8.202`
+      - 127.0.0.1:8080:8080   # VM-local only (checks, recovery); the admin console is https://sso.ghostia.dev/admin
     mem_limit: 900m
     healthcheck:
       # no curl in the image: ask the management port's readiness endpoint over bash's /dev/tcp.

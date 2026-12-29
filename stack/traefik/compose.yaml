@@ -1,0 +1,31 @@
+# Traefik: HTTPS for the *.ghostia.dev app names, on VM 201 (Jellyfin, Seerr, Aurral) and VM 202
+# (Prometheus via oauth2-proxy). The names resolve to the VMs' Tailscale (100.x) addresses only
+# (terraform/cloudflare/apps-dns.tf), so this is reachable from the tailnet; the tailnet policy decides
+# who. One wildcard certificate *.ghostia.dev from Let's Encrypt via the DNS-01 challenge (Cloudflare
+# API token in secrets.env), no port 80, nothing opened on the router. See README.md.
+services:
+  traefik:
+    image: traefik:v3.8.3
+    container_name: traefik
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"   # binds 443 unprivileged (Docker allows low ports in containers)
+    env_file: traefik/secrets.env         # CF_DNS_API_TOKEN
+    volumes:
+      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro   # static config
+      - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro   # routers (same file on both VMs)
+      - ${CONFIG_ROOT:?CONFIG_ROOT not set}/traefik:/acme   # acme.json: certificate + account key
+    ports:
+      - "443:443"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, traefik, healthcheck, --ping]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
